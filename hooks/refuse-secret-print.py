@@ -7,7 +7,10 @@ secret variable. A source is allowed when it, or a later pipeline stage, keeps v
   - a filter that names only full, non-secret keys   (grep DB_DATABASE .env, env | grep -E '^(APP_ENV|APP_URL)=')
   - a reduction to key names or redacted values       (cut -d= -f1, grep -o '^[A-Z_]*=', awk -F= '{print $1}',
                                                        sed 's/=.*/=<hidden>/', grep -q/-c/-l, wc, >/dev/null)
-  - a consumer that never prints the value            (gpg, openssl, pbcopy; $(...) and backticks)
+  - a consumer that never prints the value            (gpg, openssl, pbcopy; $(...) and backticks, except
+                                                       as an argument of echo, printf or cat <<<)
+A redirect counts only outside quotes; 2>... leaves stdout shown; > /dev/stdout, /dev/stderr, /dev/tty and >&2
+show it; a tee before the reducing stage shows it.
   - an in-place edit                                  (sed -i)
 A prefix (DB_), a bare word (youtube, MUSIC) or any secret word (PASSWORD, SECRET, TOKEN, _KEY) is not a safe filter.
 Heredoc bodies are data unless the heredoc feeds a shell, as in refuse-unguarded-rm.py. A parser error fails open."""
@@ -21,26 +24,54 @@ FULL_KEY = re.compile(r'[A-Z][A-Z0-9]*(_[A-Z0-9]+)+')
 DUMPERS = {'cat', 'head', 'tail', 'less', 'more', 'bat', 'nl', 'xxd', 'od', 'strings', 'tac', 'base64', 'sort', 'uniq'}
 SEARCHERS = {'grep', 'egrep', 'rg', 'sed', 'awk', 'cut'}
 CONSUMERS = {'gpg', 'openssl', 'pbcopy'}
-HEREDOC = re.compile(r"""(?<!<)<<-?(?!<)\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1""")
-SHELL = re.compile(r"""(?:^|[\s;&|(])(?:bash|sh|zsh|ssh)\b""")
 SUBST = re.compile(r'\$\((?:[^()]|\([^()]*\))*\)|`[^`]*`')
 SSH_ARG = {'-i', '-p', '-o', '-l', '-F', '-J', '-E', '-b', '-c', '-m', '-L', '-R', '-D', '-W'}
 
 
+HEREDOC = re.compile(r"""(?<!<)<<-?(?!<)\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1""")
+SHELL = re.compile(r"""(?:^|[\s;&|(])(?:bash|sh|zsh|ssh)\b""")
+
+
+def heredoc_start(line):
+    """The first <<WORD outside quotes and outside $((...)), or None (`echo "a <<EOF"`, `$((1<<N))`)."""
+    for m in HEREDOC.finditer(line):
+        q, arith, i, pre = None, 0, 0, line[:m.start()]
+        while i < len(pre):
+            c = pre[i]
+            if q:
+                q = None if c == q else q
+                i += 2 if c == '\\' and q == '"' else 1
+                continue
+            if c in '\'"':
+                q = c
+            elif pre.startswith('$((', i):
+                arith += 1; i += 2
+            elif pre.startswith('))', i) and arith:
+                arith -= 1; i += 1
+            elif c == '\\':
+                i += 1
+            i += 1
+        if not q and not arith:
+            return m
+    return None
+
+
 def strip_heredocs(cmd):
+    """Drop heredoc bodies (data), unless the heredoc feeds a shell. A body whose delimiter never comes is kept."""
     out, lines, i = [], cmd.split('\n'), 0
     while i < len(lines):
         line = lines[i]
         out.append(line)
         i += 1
-        m = HEREDOC.search(line)
+        m = heredoc_start(line)
         if not m:
             continue
-        delim, runs = m.group(2), bool(SHELL.search(line))
+        delim, runs, body = m.group(2), bool(SHELL.search(line)), []
         while i < len(lines) and lines[i].strip() != delim:
-            if runs:
-                out.append(lines[i])
+            body.append(lines[i])
             i += 1
+        if i == len(lines) or runs:
+            out.extend(body)  # no delimiter: not a heredoc after all, so every later line is still checked
         if i < len(lines):
             out.append(lines[i])
             i += 1
@@ -107,40 +138,103 @@ def key_safe(pattern):
     return True
 
 
-def reduces(stage):
-    """This pipeline stage keeps values out of whatever it is fed."""
-    if re.search(r'(^|[^0-9&])>\s*[^&\s]', stage) or '>/dev/null' in stage.replace(' ', ''):
-        return True  # stdout goes to a file, not the transcript
-    prog, w = prog_of(words(stage))
+def reduces(stage, drop=()):
+    """This pipeline stage keeps values out of whatever it is fed (drop: words to leave out, its .env files)."""
+    goes = stdout_goes(stage)
+    if goes:
+        return goes == 'hidden'  # stdout goes to a file, not the transcript
+    prog, w = prog_of([a for a in words(stage) if a not in drop])
     s = ' '.join(w)
     if prog in CONSUMERS or prog == 'wc':
         return True
     if prog == 'cut':
-        if re.search(r"-d\s*['\"]?=", s) and re.search(r'-f\s*1(?![,\d-])', s):
-            return True
-        m = re.search(r'-c\s*1?-?(\d+)\b', s)
-        return bool(m and int(m.group(1)) <= 20)
+        return cut_safe(s)
     if prog == 'sed':
         return bool(re.search(r"s/.*(=|:)[^/]*(\.\*|\.\+|\.\{|\[\^)", s)) and not has_flag(w, 'i')
     if prog == 'awk':
-        return '-F=' in s.replace(' ', '').replace("'", '').replace('"', '') and not re.search(r'print[^}]*\$(0|2|[3-9])', s) and 'print' in s
+        return '-F=' in s.replace(' ', '').replace("'", '').replace('"', '') and awk_safe(s)
     if prog in ('grep', 'egrep', 'rg'):
         if has_flag(w, 'v') and SECRET_WORD.search(pattern_of(w, [])):
             return True  # grep -v PASS drops the secret lines
         if has_flag(w, 'qclL', ('--quiet', '--count', '--files-with-matches')):
             return True
-        if has_flag(w, 'o') and not re.search(r'=(\.|\[\^|\S*\*|\S*\+)', pattern_of(w, [])):
+        if has_flag(w, 'o') and grep_o_safe(pattern_of(w, [])):
             return True
         return key_safe(pattern_of(w, []))
     return False
 
 
+QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\\\]|\\\\.)*\"")
+TO_TERMINAL = {'/dev/stdout', '/dev/stderr', '/dev/tty', '/dev/fd/1', '/dev/fd/2', '&1', '&2'}
+
+
+def stdout_goes(stage):
+    """Where this stage's stdout ends up: 'hidden' (a file, /dev/null), 'shown' (/dev/stdout, /dev/tty, >&2) or
+    None (no redirect). Only redirects outside quotes count, and 2>... leaves stdout where it was. The last wins."""
+    bare, where = QUOTED.sub('Q', stage), None
+    for m in re.finditer(r'(?<![<>\w&])(\d*)(&?)>>?\|?\s*(&\d|[^\s&|;<>]+)', bare):
+        fd, both, target = m.group(1), m.group(2), m.group(3)
+        if fd not in ('', '1') and not both:
+            continue
+        where = 'shown' if target in TO_TERMINAL else 'hidden'
+    return where
+
+
+def unredirected(w):
+    """The words of a stage without its redirects (`2>/dev/null`, `2>&1`, `> f`)."""
+    out, skip = [], False
+    for a in w:
+        if skip:
+            skip = False
+        elif re.fullmatch(r'\d*&?>>?\|?|\d*<', a):
+            skip = True
+        elif not re.fullmatch(r'\d*&?>>?\|?\S+|\d*>&\d', a):
+            out.append(a)
+    return out
+
+
+def awk_safe(program):
+    """Every print names only $1 (with -F=, the key), and there is at least one print."""
+    prints = re.findall(r'\bprintf?\b([^;}]*)', program)
+    return bool(prints) and all(a.strip() and all(d == '1' for d in re.findall(r'\$(\w+|\(|\{)', a)) for a in prints)
+
+
+def cut_safe(s):
+    """cut -d= -f1, or -c ranges that all end by column 20 (`-c 5-` runs to the end of the line)."""
+    if re.search(r"-d\s*['\"]?=", s) and re.search(r'-f\s*1(?![,\d-])', s):
+        return True
+    m = re.search(r'-c\s*([\d,-]+)', s)
+    if not m:
+        return False
+    for r in m.group(1).split(','):
+        e = re.fullmatch(r'(\d*)-(\d+)|(\d+)', r)
+        if not e or int(e.group(2) or e.group(3)) > 20:
+            return False
+    return True
+
+
+def grep_o_safe(pattern):
+    """-o prints only the match: safe when it cannot run past the = (no ., [^, \\S or \\W; nothing after =)."""
+    return not re.search(r'(?<!\\)\.|\[\^|\\[SW]|=.|:(punct|print|graph):', pattern)
+
+
 def safe_after(rest):
-    return any(reduces(st) for st in rest)
+    """A later stage keeps values out, and no stage before it shows them (tee, > /dev/stderr)."""
+    for st in rest:
+        prog = prog_of(words(st))[0]
+        if prog == 'tee' or stdout_goes(st) == 'shown':
+            return False
+        if reduces(st):
+            return True
+    return False
 
 
-def check_stage(w, rest, depth=0):
-    prog, w = prog_of(w)
+def check_stage(raw, rest, depth=0, subs=()):
+    prog, w = prog_of(words(raw))
+    shown = stdout_goes(raw) != 'hidden'
+    inner = check_subs(w, subs, depth) if shown else None
+    if inner:
+        return inner
     if not prog:
         return None
     if prog == 'ssh':
@@ -159,9 +253,9 @@ def check_stage(w, rest, depth=0):
     if envs and (prog in DUMPERS or prog in SEARCHERS):
         if prog == 'sed' and has_flag(w, 'i'):
             return None
-        if prog in SEARCHERS and reduces(' '.join(a for a in w if a not in envs)):
+        if prog in SEARCHERS and reduces(raw, drop=envs):
             return None
-        if safe_after(rest) or reduces(tail):
+        if safe_after(rest) or not shown:
             return None
         pat = pattern_of(w, envs) if prog in SEARCHERS else ''
         named = [t for t in re.findall(r'[A-Za-z][A-Za-z0-9_]*', pat) if SECRET_WORD.search(t)]
@@ -172,18 +266,18 @@ def check_stage(w, rest, depth=0):
     if prog in DUMPERS:
         keys = [f for f in files if KEY_FILE.search(f) and not f.endswith('.pub')]
         one_line = re.search(r'(^|\s)(-1|-n\s*1)(\s|$)', tail) and prog == 'head'
-        if keys and not one_line and not safe_after(rest):
+        if keys and not one_line and shown and not safe_after(rest):
             return f'{prog} {keys[0]} prints a private key or credential'
     if prog == 'security' and len(w) > 1 and re.match(r'find-(generic|internet)-password', w[1]) and '-w' in w:
-        if not rest:
+        if not rest and shown:
             return 'security find-*-password -w prints the secret. Use it inside $(...) or pipe it straight into its consumer'
-    if prog == 'gh' and w[1:3] == ['auth', 'token'] and not rest:
+    if prog == 'gh' and w[1:3] == ['auth', 'token'] and not rest and shown:
         return 'gh auth token prints the token. Use it inside $(...)'
-    if prog in ('printenv', 'env') and len(w) == 1 and not safe_after(rest):
+    if prog in ('printenv', 'env') and len(unredirected(w)) == 1 and shown and not safe_after(rest):
         return f'{prog} with no argument prints every secret in the environment. Filter by full key names, or cut -d= -f1'
-    if prog == 'printenv' and any(SECRET_WORD.search(a) for a in w[1:]) and not safe_after(rest):
+    if prog == 'printenv' and any(SECRET_WORD.search(a) for a in w[1:]) and shown and not safe_after(rest):
         return 'printenv of a secret variable prints its value. Test it with [ -n "$VAR" ]'
-    if prog in ('echo', 'printf') and not safe_after(rest):
+    if prog in ('echo', 'printf') and shown and not safe_after(rest):
         for a in w[1:]:
             m = re.search(r'\$\{?([A-Za-z0-9_]+)', a)
             if m and FULL_KEY.fullmatch(m.group(1)) and SECRET_WORD.search(m.group(1)) and ':+' not in a and '{#' not in a:
@@ -219,11 +313,33 @@ def split_top(body):
     return pipes
 
 
+PRINTERS = {'echo', 'printf'}
+
+
+def check_subs(w, subs, depth):
+    """A $(...) or backtick printed by echo/printf (or fed to cat <<<) is checked as a command of its own.
+    As an assignment's value or a consumer's argument (TOKEN=$(gh auth token), curl -H "$(...)") it never prints."""
+    prog = w[0].rsplit('/', 1)[-1] if w else ''
+    if not (prog in PRINTERS or (prog in DUMPERS and '<<<' in w)) or depth > 2:
+        return None
+    for a in w[1:]:
+        for n in re.findall(r'SUBST(\d+)', a):
+            why = check_bash(subs[int(n)], depth + 1)
+            if why:
+                return f'{prog} of $(...): {why}'
+    return None
+
+
 def check_bash(cmd, depth=0):
-    body = SUBST.sub(' SUBST ', strip_heredocs(cmd))
+    subs = []
+
+    def keep(m):
+        subs.append(m.group(0)[2:-1] if m.group(0).startswith('$(') else m.group(0)[1:-1])
+        return f' SUBST{len(subs) - 1} '
+    body = SUBST.sub(keep, strip_heredocs(cmd))
     for stages in split_top(body):
         for i, st in enumerate(stages):
-            why = check_stage(words(st), stages[i + 1:], depth)
+            why = check_stage(st, stages[i + 1:], depth, subs)
             if why:
                 return why
     return None

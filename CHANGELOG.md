@@ -6,6 +6,30 @@ monthly deletion pass reads this file to find rules whose reason no longer appli
 
 This public copy starts at its first sync; earlier history lives in the private source repo.
 
+## 2026-11-29 — Sync: secret-print, rm and commit guards fixed
+- **What:**
+  - Both guards: a `<<WORD` inside quotes or `$((...))` is not a heredoc, and a heredoc whose delimiter never
+    comes keeps its later lines checked.
+  - Secret print:
+    - A redirect counts only outside quotes, and `2>...` leaves stdout shown (#2).
+    - `> /dev/stdout`, `/dev/stderr`, `/dev/tty`, `/dev/fd/1|2` and `>&2` show it, and `env`/`printenv` are
+      counted without their redirects (#6).
+    - A `tee` before the reducing stage counts as printing. `cut -c` is safe only when every range ends by
+      column 20.
+    - awk with `-F=` is safe only when every print names `$1` alone (#3). `grep -o` is safe only when its
+      pattern cannot run past the `=` (#4).
+    - A `$(...)` printed by echo, printf or `cat <<<` is checked as a command of its own.
+  - rm:
+    - `--recursive`, flags after the targets and `rm` by any path count (#1).
+    - `/`, `~`, `.`, `..`, `$HOME` and `$PWD` are refused quoted or followed by `/*` (#5).
+    - Single-quoted text on a line that runs no shell is data.
+  - Commit gate: under `none`, a `git add` earlier in the same command is counted.
+  - New `tests/unguarded_rm_cases.py`, and more cases in `tests/secret_print_cases.py` and the gate tests.
+- **Why:** bug reports #1–#6 from a weekly read-only scan, and the same gaps found in the source repo.
+  - A 30-day replay of about 109,000 Bash and Read calls: the secret guard newly refuses 13 and newly
+    allows none. All 13 read `.env` values and relied on `2>/dev/null` or a quoted `>`.
+  - The single-quote rule for rm is the one change that allows something the old guard refused.
+
 ## 2026-11-21 — Sync: /interface-review in stage 5 for link, route and flow changes
 - **What:** stage 5 runs `/interface-review` on the diff after the on-screen check when a change
   alters a link, route or flow between pages, not for CSS-only changes. The skill is

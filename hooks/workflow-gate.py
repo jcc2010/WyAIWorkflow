@@ -17,7 +17,8 @@ the scorecard are the check on those, and the commit
 gate checks the trailer against the files the commit takes. Fails open: any error here allows the call.
 
 Allowed by design, with the audit as the backstop: a commit or declare whose repo can't be worked
-out (cd "$VAR", cd -, git -C "$VAR"); -F - with no heredoc, and -F with an unreadable file. Not seen
+out (cd "$VAR", cd -, git -C "$VAR"); -F - with no heredoc, and -F with an unreadable file; a `git add` earlier
+in the same command whose paths are hidden by a variable (a plain `git add` there is counted under none). Not seen
 at all: bash -c, eval, command git commit, git commit inside $(...) or after a shell keyword (then,
 do), and pushd. -m "$VAR" is refused: the gate can't read the message."""
 import ast, fcntl, functools, json, os, pathlib, re, shlex, subprocess, sys, tempfile, time, types
@@ -362,15 +363,18 @@ def resolve(base, sub):
 def on_bash(data):
     command = data.get("tool_input", {}).get("command", "")
     cwd0 = data.get("cwd") or os.getcwd()
+    adds = []  # git add earlier in this command: a PreToolUse hook runs before it stages anything
     for cmd, here in segments(command, cwd0):
         tokens = cmd.tokens
         if os.path.basename(tokens[0]) == "workflow-declare" and here:
             declare(data, tokens[1:], here)
         sub = git_subcommand(tokens)
+        if sub and sub[0] == "add":
+            adds.append((resolve(here, sub[1]), sub[2]))
         if sub and sub[0] == "commit":
             where = resolve(here, sub[1])
             if where:
-                check_commit(data, cmd, sub[2], where)
+                check_commit(data, cmd, sub[2], where, adds)
         if sub and data.get("agent_id"):
             subagent_git(*sub)
 
@@ -548,7 +552,38 @@ def trailer_for(decl):
     return f"Workflow: none ({decl['why']})"
 
 
-def check_commit(data, cmd, args, cwd):
+def pending_adds(repo, adds, paths):
+    """Repo-relative files that the `git add`s earlier in this command will stage (only those under the
+    commit's pathspec, when it has one). None when a directory or path is hidden by a variable: fail open."""
+    out = set()
+    for where, args in adds:
+        if where is None:
+            return None
+        top = git(existing_dir(where), "rev-parse", "--show-toplevel")
+        if not top or pathlib.Path(top).resolve() != pathlib.Path(repo.top).resolve():
+            continue
+        ended, specs, update = False, [], False
+        for a in args:
+            if not ended and a == "--":
+                ended = True
+            elif not ended and a.startswith("-"):
+                update = update or a in ("-u", "--update")
+            else:
+                specs.append(a)
+        if any("$" in a or "`" in a for a in specs):
+            return None
+        listed = git(where, "ls-files", "--full-name", "-m", "-d", *([] if update else ["-o", "--exclude-standard"]),
+                     "--", *(specs or [":/"]))
+        if listed is None:
+            return None
+        out.update(f for f in listed.splitlines() if f)
+    if paths:
+        prefixes = [os.path.relpath(resolve(str(repo.top), p) or p, repo.top).replace(os.sep, "/") for p in paths]
+        out = {f for f in out if any(p in (".", f) or f.startswith(p.rstrip("/") + "/") for p in prefixes)}
+    return sorted(out)
+
+
+def check_commit(data, cmd, args, cwd, adds=()):
     options = commit_options(args)
     if options.reuse and not options.messages and not options.files:
         return  # the message is reused or generated, not written here
@@ -583,7 +618,8 @@ def check_commit(data, cmd, args, cwd):
     kind = found.group(1).split()[0]
     if kind == "none":
         files = committed_files(args, cwd)
-        code = [f for f in files or [] if not none_covers(repo, f)]
+        staged = pending_adds(repo, adds, commit_options(args).paths) if adds else []
+        code = sorted({f for f in (files or []) + (staged or []) if not none_covers(repo, f)})
         if code:
             deny("Refused: the trailer says none, which covers Markdown, docs/, gitignored files and the "
                  "project's data paths, but this commit takes " + ", ".join(code[:10])

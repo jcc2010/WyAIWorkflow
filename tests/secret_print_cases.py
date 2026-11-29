@@ -42,9 +42,31 @@ cases = [
  (B("ssh host 'cd app && grep ^GOOGLE_BOOKS_API_KEY= .env'"), 1),
  (B("ssh host 'cd app && grep ^GOOGLE_BOOKS_API_KEY= .env | sed -E \"s/=(.{4}).*/=\\1…/\"'"), 0),
 ]
+add = [
+ # issues #2, #3, #4, #6, and related gaps
+ (B('echo "append with <<EOF"\ncat .env'), 1), (B('x=$((1<<SHIFT))\ncat .env'), 1),
+ (B("cat > f <<'EOF'\nAPP=1\nEOF\ncat .env"), 1),
+ (B('env | tee /dev/stderr | wc -l'), 1), (B('cat .env | tee /dev/tty | wc -l'), 1),
+ (B('env | sort | wc -l'), 0),
+ (B('cut -c 5- .env'), 1), (B('cut -c 1-15 .env'), 0),
+ (B('echo "$(cat .env)"'), 1), (B("printf '%s\\n' \"$(gh auth token)\""), 1),
+ (B('echo $(security find-generic-password -s x -w)'), 1), (B('echo `cat .env`'), 1),
+ (B('cat <<< "$(cat .env)"'), 1), (B('echo "$(cat .env | wc -l)"'), 0),
+ (B('TOKEN=$(gh auth token); export X="$(cat .env)"'), 0), (B('echo "$(date)"'), 0),
+ (B("cat .env | awk '$0 > \"A\"'"), 1), (B("awk '$0 > \"A\"' .env"), 1),
+ (B('cat .env 2>/dev/null'), 1), (B('grep DB_PASSWORD .env 2>/dev/null'), 1),
+ (B('cat .env >/dev/null 2>&1'), 0), (B('cat .env > /tmp/copy'), 0),
+ (B("awk -F= '{print $NF}' .env"), 1), (B("awk -F= '{print}' .env"), 1),
+ (B("awk -F= '{print $i}' .env"), 1), (B("awk -F= '{print $1}' .env"), 0),
+ (B("grep -o 'DB_PASSWORD.*' .env"), 1), (B("grep -oE 'KEY=[A-Za-z0-9]+' .env"), 1),
+ (B('printenv 2>/dev/null'), 1), (B('env 2>&1'), 1), (B('cat .env > /dev/stdout'), 1),
+ (B('cat .env >/dev/fd/1'), 1), (B('cat .env 1>&2'), 1), (B('env > /tmp/envdump'), 0),
+]
+cases += add
 wrong = [(c, v, g.check(*c)) for c, v in cases if bool(g.check(*c)) != bool(v)]
 print('cases', len(cases), 'wrong', len(wrong))
 for c, v, why in wrong: print('  want', v, c, '->', why)
+if wrong and len(sys.argv) == 2: sys.exit(1)
 if len(sys.argv) > 2:
     cut = time.time() - 30 * 86400; seen = set(); n = 0; hits = collections.Counter(); ex = collections.defaultdict(list); days = set()
     for f in glob.glob(os.path.expanduser('~/.claude/projects/*/**/*.jsonl'), recursive=True):

@@ -243,6 +243,19 @@ EOF
         self.assertIn("this commit takes a.py", self.hook("git commit -m 'x\n\nWorkflow: none (docs)' > /tmp/zz 2>&1"))
 
 
+    def test_none_sees_code_staged_by_git_add_in_the_same_command(self):
+        (self.repo / "a.py").write_text("x")
+        N = "-m x -m 'Workflow: none (docs)'"
+        self.assertIn("this commit takes a.py", self.hook(f"git add a.py && git commit {N}"))
+        self.assertIn("this commit takes a.py", self.hook(f"git add -A && git commit {N}"))
+        self.assertIn("this commit takes a.py", self.hook(f"git add . ; git commit {N}"))
+        self.assertIn("this commit takes a.py", self.hook(f"git -C {self.repo} add a.py && git commit {N}"))
+        (self.repo / "notes.md").write_text("x")
+        self.assertIsNone(self.hook(f"git add notes.md && git commit {N}"))
+        self.assertIsNone(self.hook(f"git add notes.md && git commit {N} notes.md"))
+        self.tracked("b.py")
+        self.assertIn("this commit takes b.py", self.hook(f"git add -u && git commit {N}"))
+
 class Targets(Base):
     """Which repo a commit is in (review finding 4)."""
 
