@@ -61,6 +61,13 @@ add = [
  (B("grep -o 'DB_PASSWORD.*' .env"), 1), (B("grep -oE 'KEY=[A-Za-z0-9]+' .env"), 1),
  (B('printenv 2>/dev/null'), 1), (B('env 2>&1'), 1), (B('cat .env > /dev/stdout'), 1),
  (B('cat .env >/dev/fd/1'), 1), (B('cat .env 1>&2'), 1), (B('env > /tmp/envdump'), 0),
+ # command prefixes
+ (B('exec cat .env'), 1), (B('nohup cat .env'), 1), (B('xargs cat .env'), 1), (B('env cat .env'), 1),
+ (B('exec printenv'), 1), (B('nohup env'), 1), (B('xargs printenv'), 1), (B('timeout 5 cat .env'), 1),
+ (B('echo .env | xargs cat'), 1), (B('ls .env | xargs -n1 head'), 1), (B('env -i FOO=1 cat .env'), 1),
+ (B('stdbuf -oL cat .env'), 1), (B('doas cat .env'), 1), (B('nice -n 5 nohup cat .env'), 1),
+ (B('echo .env | xargs cat | wc -l'), 0), (B('env FOO=1 make'), 0), (B('nohup php artisan serve'), 0),
+ (B('echo .env.example | xargs cat'), 0), (B('env | wc -l'), 0), (B('exec 3>&1'), 0),
 ]
 cases += add
 wrong = [(c, v, g.check(*c)) for c, v in cases if bool(g.check(*c)) != bool(v)]

@@ -6,6 +6,14 @@ monthly deletion pass reads this file to find rules whose reason no longer appli
 
 This public copy starts at its first sync; earlier history lives in the private source repo.
 
+## 2026-11-29 — Sync: command prefixes stripped in the rm and secret-print guards
+- **What:** both guards strip words that run the next word as a command before they match, repeatedly:
+  `\`, sudo, doas, command, builtin, exec, env (with `VAR=val` and options), nice, nohup, time, timeout,
+  stdbuf, ionice and xargs. `... .env | xargs cat` counts as reading the file. `find -exec rm` and
+  `... | xargs rm -rf` with no target on the line are still allowed: their targets come from input.
+- **Why:** `command rm -rf /`, `nohup rm -rf ~`, `xargs rm -rf $D`, `exec cat .env` and similar passed
+  both guards. A 30-day replay of past calls found nothing newly refused or allowed.
+
 ## 2026-11-29 — Sync: secret-print, rm and commit guards fixed
 - **What:**
   - Both guards: a `<<WORD` inside quotes or `$((...))` is not a heredoc, and a heredoc whose delimiter never

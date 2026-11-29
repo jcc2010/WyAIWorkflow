@@ -13,7 +13,8 @@ A redirect counts only outside quotes; 2>... leaves stdout shown; > /dev/stdout,
 show it; a tee before the reducing stage shows it.
   - an in-place edit                                  (sed -i)
 A prefix (DB_), a bare word (youtube, MUSIC) or any secret word (PASSWORD, SECRET, TOKEN, _KEY) is not a safe filter.
-Heredoc bodies are data unless the heredoc feeds a shell, as in refuse-unguarded-rm.py. A parser error fails open."""
+A source behind sudo, doas, command, builtin, exec, env, nice, nohup, time, timeout, stdbuf, ionice, xargs or \\
+is still a source; `... .env | xargs cat` reads the file. Heredoc bodies are data unless the heredoc feeds a shell, as in refuse-unguarded-rm.py. A parser error fails open."""
 import json, re, shlex, sys
 
 ENV_FILE = re.compile(r'(^|/)\.env(\.[\w.-]+)?$')
@@ -86,9 +87,33 @@ def words(s):
         return [t.strip('\'"') for t in s.split()]
 
 
+PREFIXES = {'sudo', 'doas', 'command', 'builtin', 'exec', 'env', 'nice', 'nohup', 'time', 'timeout', 'stdbuf',
+            'ionice', 'xargs'}
+PREFIX_VALUE = {'-u', '-I', '-g', '-k', '-n', '-P', '-L', '-s', '-C', '-d', '-E', '-p'}  # an option whose value is the next word
+
+
+def strip_prefixes(w):
+    """Drop words that run the next word as a command (and their options, VAR=val, timeout's N), repeatedly.
+    A prefix with nothing after it is the command itself: `env`, `exec 3>&1`. Returns (words, saw xargs)."""
+    xargs = False
+    while w:
+        head = w[0].lstrip('\\')
+        if re.fullmatch(r'[A-Za-z_]\w*=\S*', head):
+            w = w[1:]
+            continue
+        if head not in PREFIXES:
+            return [head] + w[1:], xargs
+        i = 1
+        while i < len(w) and (w[i].startswith('-') or re.fullmatch(r'\d\S*|[A-Za-z_]\w*=\S*', w[i])):
+            i += 2 if w[i] in PREFIX_VALUE and i + 1 < len(w) else 1
+        if not unredirected(w[i:]):
+            return [head] + w[1:], xargs
+        xargs, w = xargs or head == 'xargs', w[i:]
+    return w, xargs
+
+
 def prog_of(w):
-    while w and (w[0] in ('sudo', 'command', 'builtin', 'nice', 'time') or re.fullmatch(r'[A-Z_]+=\S*', w[0])):
-        w = w[1:]
+    w = strip_prefixes(w)[0]
     return (w[0].rsplit('/', 1)[-1], w) if w else ('', w)
 
 
@@ -339,6 +364,9 @@ def check_bash(cmd, depth=0):
     body = SUBST.sub(keep, strip_heredocs(cmd))
     for stages in split_top(body):
         for i, st in enumerate(stages):
+            if i and strip_prefixes(words(st))[1]:  # `echo .env | xargs cat`: the files arrive on stdin
+                fed = [a for a in words(' '.join(stages[:i])) if ENV_FILE.search(a) and not ENV_SAFE.search(a)]
+                st = st + ''.join(' ' + shlex.quote(a) for a in fed)
             why = check_stage(st, stages[i + 1:], depth, subs)
             if why:
                 return why

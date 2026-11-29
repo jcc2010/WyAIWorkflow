@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""PreToolUse Bash: refuse a recursive rm (-r, -R or --recursive, before or after the targets; rm by any path)
+"""PreToolUse Bash: refuse a recursive rm (-r, -R or --recursive, before or after the targets; rm by any path,
+behind \\, sudo, doas, command, builtin, exec, env, nice, nohup, time, timeout, stdbuf, ionice or xargs)
 whose target is an unguarded variable, or the cwd, its parent, home or root (quoted, or followed by /*).
 Heredoc bodies and single-quoted text are data (a file being written, a script for python, an issue title), so
 they are skipped, unless the line feeds a shell (bash, sh, zsh, ssh; eval for quotes), where the text runs."""
 import json, re, sys
 
-RM = re.compile(r"""(?:^|[;&|(`\n'"]|\b(?:then|do|else)\b)\s*(?:sudo\s+)?(?:[\w.~-]*/)*rm\s+([^;&|\n`)]*)""")
+# Words that run the next word as a command, with their options (nice -n 10, timeout 5, env FOO=1, xargs -I {}).
+PREFIX = (r"""(?:\\?(?:sudo|doas|command|builtin|exec|env|nice|nohup|time|timeout|stdbuf|ionice|xargs)"""
+          r"""(?:\s+(?:-[uIgknPLsCdEp]\s+(?!-)\S+|-\S+|\d\S*|[A-Za-z_]\w*=\S*))*\s+)*""")
+RM = re.compile(r"""(?:^|[;&|(`\n'"]|\b(?:then|do|else)\b)\s*""" + PREFIX + r"""\\?(?:[\w.~-]*/)*rm\s+([^;&|\n`)]*)""")
 HOMES = {'~', '$HOME', '${HOME}', '$PWD', '${PWD}', '.', '..', ''}
 
 

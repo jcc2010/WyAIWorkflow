@@ -13,6 +13,12 @@ cases = [
  ('rm "$DIR" -rf', 1), ('rm ~ -rf', 1), ('rm --recursive .', 1), ('rm --force $F', 0),
  ('rm -rf /*', 1), ('rm -rf ~/*', 1), ('rm -rf ../*', 1), ('rm -rf "/"', 1), ('rm -rf "."', 1),
  ('rm -rf "~"', 1), ('rm -rf ./*', 1), ('rm -rf -- $X', 1), ('rm -rf -- -weird', 0),
+ # command prefixes
+ ('command rm -rf /', 1), ("command rm -rf '/'", 1), ('env rm -rf /', 1), ('nice rm -rf /', 1), ('nice -n 10 rm -rf $D', 1),
+ ('time rm -rf /', 1), ('exec rm -rf /', 1), ('nohup rm -rf ~', 1), ('xargs rm -rf /', 1), ('xargs rm -rf $D', 1),
+ ('\\rm -rf /', 1), ('timeout 5 rm -rf $D', 1), ('sudo -u root rm -rf $D', 1), ('doas rm -rf /', 1),
+ ('env FOO=1 nohup nice rm -rf $D', 1), ('xargs -0 -I {} rm -rf {}', 0), ('find . -name x | xargs rm -rf', 0),
+ ('nice make', 0), ('env FOO=1 rm -f $F', 0), ('time rm -rf build', 0),
 ]
 wrong = [(c, v, g.check(c)) for c, v in cases if bool(g.check(c)) != bool(v)]
 
