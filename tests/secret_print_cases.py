@@ -13,6 +13,9 @@ cases = [
  (B('grep DB_DATABASE .env'), 0), (B('grep APPLE_PRIVATE_KEY_PATH .env'), 0), (B('grep MAPKIT_KEY_ID .env'), 0),
  (B("grep -v '^#' .env"), 1), (B('grep = .env'), 1), (B('grep DB_PASSWORD .env >/dev/null'), 0),
  (B('ssh host "grep DB_PASSWORD ~/app/.env"'), 1),
+ # a > inside double quotes after a backslash is not a redirect (#12)
+ (B('grep "DB_PASSWORD\\>" .env'), 1), (B('grep "\\<DB_PASSWORD\\>" .env'), 1), (B('grep "DB_PASSWORD\\>" .env >/dev/null'), 0),
+ (B('grep "a\\"b>" .env'), 1),
  (B('ssh host grep DB_PASSWORD app/.env'), 1),
  (B('cd x && grep DB_PASSWORD .env && echo ok'), 1),
  (B('security find-generic-password -s k -w'), 1), (B('K=$(security find-generic-password -s k -w); use "$K"'), 0),

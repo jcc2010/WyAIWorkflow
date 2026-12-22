@@ -6,6 +6,18 @@ monthly deletion pass reads this file to find rules whose reason no longer appli
 
 This public copy starts at its first sync; earlier history lives in the private source repo.
 
+## 2026-12-22 — Sync: commit paths read from the commit's directory; a quoted backslash is masked (#11, #12)
+- **What:** in `workflow-gate.py`, `pending_adds()` takes the commit's directory and resolves the commit's
+  paths against it, comparing real paths. In `refuse-secret-print.py`, `QUOTED` reads one backslash and
+  then any character inside double quotes, as `refuse-unguarded-rm.py` already does. Two new gate tests and
+  four new secret-print cases.
+- **Why:** `cd src && git add new.py && git commit -m "... Workflow: none (docs)" new.py` passed the gate
+  with a new code file, because git reads the commit's paths from the directory the commit runs in and the
+  gate read them from the top of the repo (#11). `grep "DB_PASSWORD\>" .env` was allowed, because a
+  double-quoted string with one backslash was not masked and the `>` inside it was read as a redirect (#12).
+  Both were found by the weekly bug scan and reproduced before the change. Only this fix is synced here;
+  other changes made in the private source since 29 Nov are not in this copy yet.
+
 ## 2026-11-29 — Sync: command prefixes stripped in the rm and secret-print guards
 - **What:** both guards strip words that run the next word as a command before they match, repeatedly:
   `\`, sudo, doas, command, builtin, exec, env (with `VAR=val` and options), nice, nohup, time, timeout,

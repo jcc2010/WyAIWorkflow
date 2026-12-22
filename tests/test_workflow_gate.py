@@ -131,6 +131,21 @@ class IntegrationAndLate(Base):
         self.declared()
         self.assertIsNone(self.hook(f"git commit -m 'subject\n\n{self.M}'"))
 
+    def test_none_refuses_new_code_added_and_committed_from_a_subdirectory(self):
+        # git reads the commit's paths from the directory it runs in, not from the top of the repo (#11)
+        (self.repo / "src").mkdir()
+        (self.repo / "src/new.py").write_text("x")
+        reason = self.hook("cd src && git add new.py && git commit -m 'subject\n\nWorkflow: none (docs)' new.py")
+        self.assertIn("src/new.py", reason)
+        reason = self.hook("cd src && git add new.py && git commit -m 'subject\n\nWorkflow: none (docs)' -- .")
+        self.assertIn("src/new.py", reason)
+
+    def test_none_from_a_subdirectory_ignores_an_added_file_outside_the_commit_paths(self):
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs/a.md").write_text("x")
+        (self.repo / "top.py").write_text("x")
+        self.assertIsNone(self.hook("cd docs && git add a.md ../top.py && git commit -m 'subject\n\nWorkflow: none (docs)' a.md"))
+
     def test_none_on_integration_passes(self):
         self.g("checkout", "-q", "-b", "main")
         self.assertIsNone(self.hook("git commit -m 'subject\n\nWorkflow: none (docs)' CLAUDE.md"))

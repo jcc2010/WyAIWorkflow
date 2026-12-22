@@ -552,9 +552,10 @@ def trailer_for(decl):
     return f"Workflow: none ({decl['why']})"
 
 
-def pending_adds(repo, adds, paths):
+def pending_adds(repo, adds, paths, cwd):
     """Repo-relative files that the `git add`s earlier in this command will stage (only those under the
-    commit's pathspec, when it has one). None when a directory or path is hidden by a variable: fail open."""
+    commit's pathspec, when it has one; git reads that from cwd, the directory the commit runs in). None when
+    a directory or path is hidden by a variable: fail open."""
     out = set()
     for where, args in adds:
         if where is None:
@@ -578,7 +579,10 @@ def pending_adds(repo, adds, paths):
             return None
         out.update(f for f in listed.splitlines() if f)
     if paths:
-        prefixes = [os.path.relpath(resolve(str(repo.top), p) or p, repo.top).replace(os.sep, "/") for p in paths]
+        if any(resolve(cwd, p) is None for p in paths):
+            return None
+        top = os.path.realpath(repo.top)
+        prefixes = [os.path.relpath(os.path.realpath(resolve(cwd, p)), top).replace(os.sep, "/") for p in paths]
         out = {f for f in out if any(p in (".", f) or f.startswith(p.rstrip("/") + "/") for p in prefixes)}
     return sorted(out)
 
@@ -618,7 +622,7 @@ def check_commit(data, cmd, args, cwd, adds=()):
     kind = found.group(1).split()[0]
     if kind == "none":
         files = committed_files(args, cwd)
-        staged = pending_adds(repo, adds, commit_options(args).paths) if adds else []
+        staged = pending_adds(repo, adds, commit_options(args).paths, cwd) if adds else []
         code = sorted({f for f in (files or []) + (staged or []) if not none_covers(repo, f)})
         if code:
             deny("Refused: the trailer says none, which covers Markdown, docs/, gitignored files and the "

@@ -189,7 +189,7 @@ def reduces(stage, drop=()):
     return False
 
 
-QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\\\]|\\\\.)*\"")
+QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")  # as in refuse-unguarded-rm.py: one backslash, then any character
 TO_TERMINAL = {'/dev/stdout', '/dev/stderr', '/dev/tty', '/dev/fd/1', '/dev/fd/2', '&1', '&2'}
 
 
