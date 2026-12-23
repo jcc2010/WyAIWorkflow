@@ -6,6 +6,43 @@ monthly deletion pass reads this file to find rules whose reason no longer appli
 
 This public copy starts at its first sync; earlier history lives in the private source repo.
 
+## 2026-12-23 — Sync: docs in the ship stage, own-worktree removal, implementer on Sonnet, helper tool lists, cost and scorecard splits
+- **What:**
+  - `dev-workflow.md` stage 7: a new feature (something a person can now do or see that they could not
+    before) gets its public docs as the project's Workflow section names, unless the project says it has
+    no docs surface. The word budget rises from 1,300 to 1,370 in `check-names.py` and the file.
+  - `dev-workflow.md` Worktrees: once its work is on main, a session removes the worktree it made, unless
+    it runs in it. The worktree must be clean with no `+` from `git cherry origin/main`, ignored files
+    found nowhere else are saved outside the repo first, and a peer's worktree is never removed. Other
+    lines are tightened to make room, and "Get something working early, then deepen it." is dropped.
+  - `agents/implementer.md`, `subagents.md`: the implementer runs on Sonnet by default; pass model "opus"
+    for a data, auth or money path, a migration, or a task that failed once on Sonnet.
+  - `agents/implementer.md`, `agents/general-purpose.md` (trial to 4 Jan 2027): each gains a `tools:`
+    list, and its description sends a task that needs the browser, a connector, the iOS simulator or
+    subagents of its own to `claude`, which keeps every tool.
+  - `bin/claude-cost`: the header gains a main line and a subagents line (cost, share, requests,
+    cache-read tokens), and the top-sessions table a `sub%` column.
+  - `scorecard.py`: issues labelled `review-round` (an audit batch) are counted in their own column and
+    left out of Bugs and No cause. `tests/test_skip_audit.py` expects the count.
+  - `check-names.py` skips backticked session ids and the tool names listed in `TOOLS`.
+- **Why:**
+  - Docs: documentation was only in one project's stage 7 substitution and nothing checked it; about 92
+    enhancement issues had closed with no comparison against that project's public feature pages.
+  - Worktrees: on 20 Dec, 19 worktrees in two projects were merged, clean and idle for over two days;
+    the file said how to create one and never said to remove one. `git worktree remove` deletes ignored
+    files without a warning, and three of the 19 held ignored files that existed nowhere else.
+  - Implementer on Sonnet: reason not recorded in this copy; the private source's entry is dated 23 Nov.
+  - Tool lists: a helper with no `tools:` line loads every tool before it reads its brief. Median
+    first-call input over 7 days was 55.9K tokens for general-purpose and 56.2K for implementer, against
+    11.6K to 15.5K for the agents that have lists. About 4% and 5% of runs used a tool outside the lists.
+  - Cost split: subagent cache reads went 0.37B, 1.36B, 0.22B tokens over three weeks and the cost
+    report showed none of it.
+  - Scorecard: an audit that files a batch of issues should not read as a bug spike.
+  - check-names: a CLAUDE.md that quoted a session id or a tool name failed the check.
+- **Not synced:** a one-project trial that refuses a push to main without a logged code-review (it ends
+  28 Dec and has no readout yet), a machine-specific gate for long test runs, the guard on one project's shared checkout, backups
+  of private skills and scheduled tasks, and `REVIEWED.md` entries after 5 Nov.
+
 ## 2026-12-22 — Sync: commit paths read from the commit's directory; a quoted backslash is masked (#11, #12)
 - **What:** in `workflow-gate.py`, `pending_adds()` takes the commit's directory and resolves the commit's
   paths against it, comparing real paths. In `refuse-secret-print.py`, `QUOTED` reads one backslash and

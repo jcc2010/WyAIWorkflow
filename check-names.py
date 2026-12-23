@@ -27,10 +27,13 @@ PROJECTS = {  # path under ~: integration ref. Example:
 DISCOVER = []  # folders under ~ to search for other repos, e.g. ["code"]
 BUDGET = 100  # lines in dev-workflow.md; see CHANGELOG.md
 SKILL_BYTES = 20000  # compaction re-attaches an invoked skill cut at 20,000 characters (obra/superpowers#2481)
-WORDS = 1300  # words, so the line budget cannot be beaten with long lines (table rows can't wrap)
+WORDS = 1370  # words, so the line budget cannot be beaten with long lines (table rows can't wrap)
 SUBAGENTS = WORKFLOW.with_name("subagents.md")  # optional: a separate dispatch workflow
 SUB_BUDGET, SUB_WORDS = 60, 600  # its own, smaller budget
 BUILTIN = {"compact", "code-review", "simplify", "security-review", "run", "loop", "schedule"}
+# Backticked words that are not skills: session ids and tool names a CLAUDE.md quotes.
+NOT_A_NAME = re.compile(r"^local_[0-9a-f-]{36}$")
+TOOLS = set()  # hand-kept, like BUILTIN: MCP tool short names, no file to find, e.g. {"list_sessions"}
 ACCOUNT_PLUGINS = {  # claude.ai account plugins: no files on disk, so not checkable here
     "product-management", "productivity", "data", "operations",
 }
@@ -95,6 +98,8 @@ def report(kind, name, where):
 
 def check(text, where, project=None):
     for n in sorted(set(NAME.findall(text))):
+        if NOT_A_NAME.match(n) or n in TOOLS:
+            continue
         ok = exists(n, project)
         if ok is None:
             report("UNVERIFIED", n, f"{where}: account plugin")

@@ -7,9 +7,10 @@ brief. A rule they must follow goes in the agent file or the brief.
 ## 1. Pick the agent
 - **Explore** finds things. **plan-reality-check** checks a plan. **design-critic**
   reviews UI.
-- **`implementer`** (pinned to Opus) writes code. Use it for the implementer step of
-  `superpowers:subagent-driven-development`, in place of the general-purpose agent its
-  templates name.
+- **`implementer`** writes code: Sonnet by default; pass model "opus" for a data, auth or
+  money path, a migration, or a task that failed once on Sonnet. Use it for the implementer
+  step of `superpowers:subagent-driven-development`, in place of the general-purpose agent
+  its templates name.
 - **general-purpose** (Sonnet) does research, docs, and reviews that touch no data, auth or
   money path. A review of those paths goes to general-purpose with model "opus".
 

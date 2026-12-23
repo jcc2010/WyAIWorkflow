@@ -330,9 +330,10 @@ class IssueSummary(unittest.TestCase):
                 self.row(3, "2026-11-03T00:00:00Z", "bug", "cause:new-one"),    # first of its cause
                 self.row(4, "2026-11-04T00:00:00Z", "bug"),                     # no cause
                 self.row(5, "2026-11-05T00:00:00Z", "workflow-skip"),
-                self.row(6, "2026-12-05T00:00:00Z", "bug", "cause:safari-z")]   # after the month
+                self.row(6, "2026-12-05T00:00:00Z", "bug", "cause:safari-z"),   # after the month
+                self.row(7, "2026-11-06T00:00:00Z", "bug", "review-round")]     # an audit batch: not a bug, not uncaused
         self.assertEqual(scorecard.issue_summary(rows, start, end), dict(
-            bugs=3, uncaused=1, recurrences=1, skips=1, causes={"new-one": 1, "safari-z": 1}))
+            bugs=3, uncaused=1, recurrences=1, skips=1, review_round=1, causes={"new-one": 1, "safari-z": 1}))
 
 
 if __name__ == "__main__":

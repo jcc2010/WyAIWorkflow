@@ -184,15 +184,17 @@ def github_slug(repo):
 
 def issue_summary(rows, start, end):
     """Counts for issues opened in [start, end); a cause's earlier issues may predate the month."""
-    out = dict(bugs=0, uncaused=0, recurrences=0, skips=0, causes=collections.Counter())
+    out = dict(bugs=0, uncaused=0, recurrences=0, skips=0, review_round=0, causes=collections.Counter())
     seen = set()
     for row in sorted(rows, key=lambda r: r["createdAt"]):
         labels = {label["name"] for label in row["labels"]}
         causes = {label[len("cause:"):] for label in labels if label.startswith("cause:")}
         opened = dt.datetime.fromisoformat(row["createdAt"].replace("Z", "+00:00"))
         if start <= opened < end:
-            out["bugs"] += "bug" in labels
-            out["uncaused"] += "bug" in labels and not causes
+            batch = "review-round" in labels  # an audit batch, counted apart so it does not read as a bug spike
+            out["review_round"] += batch
+            out["bugs"] += "bug" in labels and not batch
+            out["uncaused"] += "bug" in labels and not causes and not batch
             out["skips"] += "workflow-skip" in labels
             out["recurrences"] += bool(causes & seen)
             out["causes"].update(causes)
@@ -431,16 +433,16 @@ def main():
                      f"{t.get('red_quoted', 0)} of {t.get('full', 0) + t.get('shrunk', 0)} |")
     lines += ["", "## Bugs and workflow skips", "",
               "From each repo's GitHub issues opened this month. A recurrence is a cause:<slug> issue with an "
-              "earlier one of that cause. Cause labels are the agent's judgement: read the list for drift "
+              "earlier one of that cause. Review round counts issues labelled review-round (an audit batch), left out of Bugs. Cause labels are the agent's judgement: read the list for drift "
               "(two names for one cause, or a cause too broad to mean anything).", "",
-              "| Project | Bugs | No cause | Recurrences | Workflow skips | Late declarations | Causes |", "|---|---|---|---|---|---|---|"]
+              "| Project | Bugs | No cause | Recurrences | Workflow skips | Late declarations | Review round | Causes |", "|---|---|---|---|---|---|---|---|"]
     for p, r in rows.items():
         i = r.get("issues")
         if not i:  # no GitHub remote, issues off, gh failed, or a history line from before this was counted
-            lines.append(f"| {p.split('/')[-1]} | n/a | n/a | n/a | n/a | {r.get('late', 'n/a')} | n/a |")
+            lines.append(f"| {p.split('/')[-1]} | n/a | n/a | n/a | n/a | {r.get('late', 'n/a')} | n/a | n/a |")
             continue
         causes = ", ".join(f"{c} ({n})" for c, n in i["causes"].items()) or "none"
-        lines.append(f"| {p.split('/')[-1]} | {i['bugs']} | {i['uncaused']} | {i['recurrences']} | {i['skips']} | {r.get('late', 'n/a')} | {causes} |")
+        lines.append(f"| {p.split('/')[-1]} | {i['bugs']} | {i['uncaused']} | {i['recurrences']} | {i['skips']} | {r.get('late', 'n/a')} | {i.get('review_round', 'n/a')} | {causes} |")
     lines += ["", "## Workflow changes since the previous reading", ""]
     lines += [f"- {c}" for c in changelog_between(prev_day, (end - dt.timedelta(days=1)).date())] or ["- none"]
 

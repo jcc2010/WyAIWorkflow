@@ -205,7 +205,12 @@ def main():
     print(f"cache read {sum(r['read'] for r in reqs) / 1e6:.1f}M tokens, "
           f"cache write {sum(r['write'] for r in reqs) / 1e6:.1f}M "
           f"({sum(r['write_5m'] for r in reqs) / 1e6:.1f}M of it with the 5-minute lifetime)")
-    print("  " + ", ".join(f"{k} {money(kinds[k], total).strip()}" for k in TYPES) + "\n")
+    print("  " + ", ".join(f"{k} {money(kinds[k], total).strip()}" for k in TYPES))
+    for who, main in (("main", True), ("subagents", False)):
+        rs = [r for r in reqs if r["main"] == main]
+        cost = sum(r["cost"] for r in rs)
+        print(f"  {who:9} {money(cost, total)}  {len(rs):5} req  cache read {sum(r['read'] for r in rs) / 1e6:6.1f}M tokens")
+    print()
 
     print(f"By project{' ' * 25}{TYPE_HEAD}")
     by_project, project_kinds = collections.Counter(), collections.defaultdict(collections.Counter)
@@ -229,17 +234,20 @@ def main():
         short = f"{w5 / w:5.0%}" if w else "    -"
         print(f"  {money(cost, total)}  {n:5} req ${cost / n:.3f}/req{by_type(c)} {short}  {agent} | {model}")
 
-    print(f"\nTop {args.top} sessions (largest context reached){TYPE_HEAD}")
-    by_session, peak = collections.Counter(), collections.Counter()
+    print(f"\nTop {args.top} sessions (largest context reached){TYPE_HEAD}  sub%")
+    by_session, peak, by_session_sub = collections.Counter(), collections.Counter(), collections.Counter()
     session_kinds = collections.defaultdict(collections.Counter)
     for r in reqs:
         by_session[r["session"]] += r["cost"]
+        if not r["main"]:
+            by_session_sub[r["session"]] += r["cost"]
         peak[r["session"]] = max(peak[r["session"]], context(r))
         session_kinds[r["session"]].update(split(r))
     for sid, cost in by_session.most_common(args.top):
         project, title = names.get(sid, ("", ""))
-        print(f"  {money(cost, total)}  {peak[sid] / 1e3:4.0f}k  {sid[:8]}{by_type(session_kinds[sid])}  {title or project}")
+        print(f"  {money(cost, total)}  {peak[sid] / 1e3:4.0f}k  {sid[:8]}{by_type(session_kinds[sid])} {by_session_sub[sid] / cost if cost else 0:5.0%}  {title or project}")
     print("  w/r is write $ over read $: high means the session kept paying to rebuild a cold cache.")
+    print("  sub% is the share of the session's cost spent by its subagents.")
 
     print("\nBy context size per request")
     band = collections.defaultdict(lambda: [0, 0.0])
