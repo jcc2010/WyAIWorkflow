@@ -6,6 +6,14 @@ monthly deletion pass reads this file to find rules whose reason no longer appli
 
 This public copy starts at its first sync; earlier history lives in the private source repo.
 
+## 2026-12-23 — Sync: REVIEWED.md entries from 6 Nov to 23 Dec
+- **What:** 189 review entries added to `REVIEWED.md`, newest first, above the 5 Nov entries. Each is a
+  cleaned rewrite of the private entry: project, session and private tool names, paths, proposal files
+  and approvals are removed, and so are details of the servers, security checks, billing and legal pages
+  of the projects here. Three private entries that are not about an outside source are left out.
+- **Why:** this copy's review list had stopped at 5 Nov, so it no longer showed what had been reviewed
+  and why. Two entries on security articles keep only their verdict; the comparison is not published.
+
 ## 2026-12-23 — Sync: docs in the ship stage, own-worktree removal, implementer on Sonnet, helper tool lists, cost and scorecard splits
 - **What:**
   - `dev-workflow.md` stage 7: a new feature (something a person can now do or see that they could not
