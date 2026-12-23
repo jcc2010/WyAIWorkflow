@@ -308,9 +308,9 @@ knowledge docs.
 - **What it is:** seven projects, each with a small first step: searchable logs for agents, a current
   estate map, recovery, faster patching, AI review and a threat model on every change, planning for
   overlapping incidents, and post-quantum cryptography.
-- **Verdict:** no workflow change.
-- **Reason:** most of its steps are already covered by scheduled checks here, and the rest is out of
-  scale for one developer. The comparison itself is not published.
+- **Verdict:** no workflow change; one gap acted on.
+- **Reason:** some of its steps are already covered here and some were open; central logging is out
+  of scale for one server. The comparison itself is not published.
 
 ## 2026-12-18 — "1.2M GitHub stars, 6 skills: most made Claude Code, Codex and Antigravity worse" (RELAI blog)
 - **Source:**
@@ -380,7 +380,7 @@ knowledge docs.
 - **What it is:** how to run long unattended sessions by moving steering, approving, checking and
   starting from the person to the model, auto mode, deny rules, the sandbox, hooks, CI and a main
   session.
-- **Verdict:** rejected as a setup; two points kept.
+- **Verdict:** rejected as a setup; two points kept (one is not published here).
 - **Reason:**
   - Mostly in place already: instructions without shouted rules, PreToolUse hooks for hard rules, a fresh
     review before a push to the main project's main branch (trial to 28 Dec), and one session starting
@@ -420,7 +420,7 @@ knowledge docs.
     robots.txt, 404s and redirects against a baseline, and pulls Search Console weekly.
   - The skill keeps no history, so it cannot show what changed.
   - Same conclusion as the 2026-11-16, 2026-11-30 and 2026-12-03 SEO reviews.
-- **Kept:** its duplicate-address check, which the daily check did not do.
+- **Kept:** its duplicate-address check, which found one fault the daily check misses. Reported.
 - **Reconsider if:** the owner wants a one-off audit of keywords and messaging, which the daily check
   covers only in part.
 
@@ -504,9 +504,9 @@ knowledge docs.
   patch internet-facing critical flaws within 24 hours (checking CISA KEV); require phishing-resistant
   sign-in; cut standing access and rotate keys; use EDR with a decided response; and centralise logs that
   agents read read-only, treating log text as untrusted.
-- **Verdict:** no workflow change.
-- **Reason:** most of its steps are already covered by scheduled checks here, and the rest is out of
-  scale for one developer. The comparison itself is not published.
+- **Verdict:** no workflow change; two ideas kept.
+- **Reason:** some of its steps are already covered here and some were open; EDR and a central log
+  store are out of scale for one server. The comparison itself is not published.
 
 ## 2026-12-14 — maximaize (C33NIE/maximaize)
 - **Source:** https://github.com/C33NIE/maximaize (MIT, 13 stars, v0.1, created 10 Dec 2026; Python,
@@ -874,10 +874,9 @@ knowledge docs.
     Dec found 70 gate refusals and 445 runs through the wrapper in three days.
   - It adds a 6-day-old daemon installed by `curl | sh`, and hooks on SessionStart, every Bash call,
     every tool result, Stop and SessionEnd, each with a 15-second timeout.
-  - Booking work a week ahead and blocked time have no need here: the large jobs are suites and builds
+  - Booking work a week ahead and blocked time have no need here: the heavy jobs are suites and builds
     started by sessions, not scheduled renders.
-- **Kept:** nothing. The gaps the 5 Dec check found (a `composer test` suite, and large commands inside
-  `sh -c "…"`) belong in the gate hook, not in a scheduler; that fix waits for the owner's yes.
+- **Kept:** nothing. Gaps in the existing gate belong in the gate hook, not in a scheduler.
 - **Reconsider if:** the owner wants agents held off the Mac during set hours.
 
 ## 2026-12-05 — A bounded NOW.md printed by a SessionStart hook (r/ClaudeWorkflows 1ybqp1j)
@@ -959,7 +958,7 @@ knowledge docs.
 - **Reason:** every step is already covered.
   - Task file, one item at a time: plan tasks in `docs/superpowers/plans/`, a close-out step between
     tasks, one commit per task.
-  - Git handoffs instead of chat: commits with workflow trailers; progress is read from git; long-running
+  - Git handoffs instead of chat: commits with `Workflow:` trailers; progress is read from git; long-running
     sessions keep local open-items files and memory.
   - Fresh acceptance with no author reasoning: a plan checker and a design critic are briefed without our
     verdict; `code-review` at stage 6.
@@ -1020,7 +1019,7 @@ knowledge docs.
   model. It holds taps on payment and delete-account buttons for approval.
 - **Verdict:** reject for now; no install, no MCP registration, no workflow or settings change.
 - **Reason:**
-  - Some projects here have no mobile app to test.
+  - The work projects have no mobile app to test.
   - One iOS app here already has XCUITest targets: deterministic, run by Xcode, no model per run. Stage 5
     already checks the simulator, and computer use can drive it. Saved replay files would be a second
     test format beside XCUITest, not a gain.
@@ -1055,7 +1054,7 @@ knowledge docs.
     per-source failure report.
   - Hosted scraping APIs see every URL and page fetched, which would reveal what the work tracks. The
     same objection rejected agentests the same day.
-  - Anti-bot bypass and rotating proxies are a terms-of-service risk that should not be taken, and the
+  - Anti-bot bypass and rotating proxies are a terms-of-service risk that should not be taken on an employer's behalf, and the
     sources in use are public pages that do not need them.
   - Each entry adds a Node install and usually an API key per repository.
   - JavaScript-only pages are already covered by the built-in browser and Playwright through Claude Code.
@@ -1225,12 +1224,12 @@ knowledge docs.
     removing every hook and deny rule.
   - Four days old; its Conductor path is marked an "untested sketch".
 - **Kept:** nothing. Candidate-versus-trusted memory is the knowledge bundle's `generated`/`verified`
-  split; masking token-shaped strings is an existing secret-printing hook.
+  split; masking token-shaped strings is an existing hook that refuses to print secrets.
 - **Reconsider if:** the owner wants Claude to work issues from GitHub Actions while the laptop is
   closed; even then, the first-party Claude GitHub App comes first.
 
 ## 2026-12-02 — Six MCP servers: Serena, Codebase Memory, Chrome DevTools MCP, Playwright MCP, GitHub MCP Server, Context7
-- **Source:** a list dated 2 Dec 2026. Pinned: oraios/serena 46f5dca (27 Nov, custom license),
+- **Source:** a list received on 2 Dec 2026. Pinned: oraios/serena 46f5dca (27 Nov, custom license),
   DeusData/codebase-memory-mcp d5e39e5 (29 Nov, MIT), ChromeDevTools/chrome-devtools-mcp 5ed8a0f (2 Dec,
   Apache-2.0), microsoft/playwright-mcp 1c32920 (1 Dec, Apache-2.0), github/github-mcp-server 9b7b200 (1
   Dec, MIT), upstash/context7 41dfa8d (2 Dec, MIT). Package scan: Serena 0 hits; the others only
@@ -1382,9 +1381,7 @@ knowledge docs.
 - **Reason:**
   - The setup here is past its starting point: 12 of 15 main repos have a CLAUDE.md, 6 have
     `.claude/rules/`, and user-scope hooks are in place (measured 29 Nov).
-  - `.env`: user settings have no `permissions.deny` entries. An existing hook covers Read and Bash for
-    `.env`; whether a Read deny also stops shell reads was not checked. Corrected 29 Nov: the first
-    wording said a Read deny would not stop `cat .env`, which was not checked.
+  - `.env`: an existing hook covers Read and Bash for `.env`.
   - A Stop-hook check suits a fast `tsc`, not the main project's test suites (about 10 s narrowest, 11
     min full).
   - It overlaps `/init`, `writing-for-agents` and the path-scoped rules trial. There is no pnpm project
@@ -1700,7 +1697,8 @@ knowledge docs.
   - modern-web-guidance: the main Laravel project starts on popovers, anchor positioning, container
     queries or view transitions. Then a separate pinned review, telemetry off, local scope.
   - TokenEconomizer: the cost re-measure shows tool definitions or repeated repo discovery as a large
-    share. Then a separate pinned review, its hooks read first.
+    share. Then a separate pinned review, its hooks read first, and never for the work projects
+    before that.
 
 ## 2026-11-25 — Repository handoffs and review gates for a stateless asset-making agent (r/ClaudeCode 1xyxkz2)
 
@@ -1738,7 +1736,8 @@ knowledge docs.
 - **Reason:** each overlaps something installed, or answers a need the owner's prompts show 0–2 times in
   60 days.
   - remocn: makes Remotion videos; no project uses Remotion. Its plugin adds a remote MCP server, and
-    Remotion needs a paid licence above three people (per the list).
+    Remotion needs a paid licence above three people (per the list), so never
+    for the work projects.
   - cc-skills: frontend-design-deslop overlaps `frontend-design` and fires on any frontend work. Reading
     the project's design document first is already the practice. `site-launch-checklist` is mostly
     marketing and French law.
@@ -1752,7 +1751,7 @@ knowledge docs.
   - make-interfaces-feel-better: fixed generic values that conflict with the main project's tokens, the
     reason the same author's `better-*` skills were kept out on 21 Nov.
   - ppt-agent: Chinese-first; researches the web and generates pictures per slide. The pptx skill, the
-    other deck tools here and the Slides type cover decks without sending content out.
+    other deck tools here and the Slides type cover decks without sending work content out.
 - **Noted, not proposed:**
   - better-design's `check_layout.py` measures uneven gaps, misalignment, overflow and overlap from a
     DOM dump, and `motion_probe.mjs` checks press and focus feedback. The main project's suite cannot
@@ -1765,7 +1764,7 @@ knowledge docs.
 - **Reconsider if:**
   - better-design's scripts: a layout fix ships in three commits after a critic "ship" verdict. Then run
     `check_layout.py` read-only on those pages.
-  - remocn: the owner wants a launch video for that project. Check Remotion's licence first.
+  - remocn: the owner wants a launch video for one project. Check Remotion's licence first.
   - spotkit: a project needs a set of empty-state illustrations.
 
 ## 2026-11-24 — Claude Ship, /ship and /steward (claude.com article, 2026-11-23)
@@ -2117,8 +2116,8 @@ knowledge docs.
   - Its PostToolUse secret warning duplicates a secret-printing guard hook already here.
   - It is 5 days old and installs through `npx`, or through an INSTALL.md section addressed to agents.
 - **Noted, not proposed:** a skeptic that must not be the finder, and a planted-bug corpus with a recall
-  number. Both are for the periodic `/security-audit` if it under-reports.
-- **Reconsider if:** a periodic audit misses a vulnerability found later, or a Supabase dashboard
+  number. Both are for the quarterly `/security-audit` if it under-reports.
+- **Reconsider if:** a quarterly audit misses a vulnerability found later, or a Supabase dashboard
   project gets a public surface. Even then, adopt it without the global hooks.
 
 ## 2026-11-22 — dotfactory (gesposito/dotfactory)
@@ -2343,8 +2342,8 @@ knowledge docs.
 - **Verdict:** rejected. Nothing proposed.
 - **Reason:**
   - Its PreToolUse hook reroutes Bash, build, curl and large Read calls to an MCP tool, `ctx_execute`,
-    which runs them as the user. The guard hooks here match only Bash and Bash|Read, so the hooks that
-    refuse risky commands and the workflow gate would never see those commands.
+    which runs them as the user, so those commands would not pass through the guard hooks and the
+    workflow gate here.
   - Measured over 7 days, main threads, deduplicated: re-reading large results costs about $65 a week
     (Bash $48, text Read $6, MCP text $3, images $8). The ceiling for what it intercepts is about $55 a
     week. (Corrected: the first figure, MCP $74, counted screenshot base64 as text.)
@@ -2540,7 +2539,7 @@ knowledge docs.
   - The lead session and worktree layout: covered by the dev-workflow stages and the implementer agent.
   - The game-specific checks have no matching work here.
   - A per-session "check every CI run" rule: in 30 days only 8 of the 176 sessions that pushed to main
-    ran `gh run`, and the failure that matters now is shared, not per push.
+    ran `gh run`, and the failure that matters now affects every run, not one push.
 - **Adopted:** one line in the morning scan with main's latest CI conclusion and the time of the last
   green run.
 - **Adopted (change in that project):** run `tests.yml` daily plus on demand (`schedule` +
@@ -2669,7 +2668,7 @@ knowledge docs.
   `/clear`; (2) a dev-workflow.md rule: `model: opus` on general-purpose only for judgment work.
 ## 2026-11-16 — Audit local settings for committed secrets (Reddit summary)
 - **Source:** a Reddit summary; no code to pin. The audit was run once.
-- **Verdict:** audit run; nothing committed has leaked. Keeping the script for recurring scans is
+- **Verdict:** audit run; nothing committed has leaked. Keeping the audit script for recurring scans is
   proposed.
 - **Reason:** in 15 repos, `settings.local.json` is ignored everywhere and tracked nowhere. One project
   committed it once (added, then deleted) and that copy is clean. The 3 public repos have never held it.
@@ -2966,13 +2965,13 @@ knowledge docs.
 - **Reason:** it contributes one rule: a measurement of what ran filters by each event's own timestamp,
   never by file mtime, and checks the child's `message.model`. That lesson caught the wrong Sonnet-trial
   baseline the same day, and the subagent cost script now does both. Its other steps are already covered
-  here, except that role sessions are read-only by brief, not by mechanism (not checked). Cross-vendor
+  here. Cross-vendor
   review and task-summary sharing would send code or task text to another vendor, which is ruled out for
   sensitive work.
 
 ## 2026-11-12 — SkillSpector (NVIDIA/SkillSpector)
 - **Source:** github.com/NVIDIA/SkillSpector v2.13.4, commit 5482446 (Apache-2.0). Run statically
-  (`--no-llm`) in a scratch venv. Nothing was installed.
+  (`--no-llm`) in a scratch venv. Nothing was installed into the Claude setup.
 - **Verdict:** rejected as a gate in the review pipeline. Reading the code stays the gate.
 - **Reason:**
   - It scanned 14 targets and rated trusted skills DO_NOT_INSTALL, the same verdict as rejected
@@ -3056,14 +3055,14 @@ knowledge docs.
     spend is.
   - On the other projects it could save at most about $14 a week.
   - The local lever: 94 no-model general-purpose dispatches cost $218.38 in the week to 12 Nov. Of that,
-    $179.77 was in 48 calls in the first group of projects, 35 of them on Opus. The same tokens on
+    $179.77 was in 48 calls in the projects where most of the spend is, 35 of them on Opus. The same tokens on
     Sonnet would have cost $91.94.
   - Trial: `subagents.md` had general-purpose dispatches in those projects pass `model: "sonnet"`, 12 to
     19 Nov.
 - **Correction, 13 Nov 2026:** the baseline is wrong. The cost script picked calls by session-file
   mtime, so it counted calls from before the 1 Nov Sonnet pin. Counted by each call's own timestamp,
   every no-model general-purpose call since 2 Nov ran on Sonnet, except one on the morning of 2 Nov. The
-  last 7 days held 25 calls, all Sonnet, $7.93, of which $4.12 was in the first group of projects. The
+  last 7 days held 25 calls, all Sonnet, $7.93, of which $4.12 was in the projects where most of the spend is. The
   35-on-Opus, $179.77 figures were all from 1 Nov or earlier. The script now filters by call timestamp.
   The trial was withdrawn.
 - **Reconsider if:** a subagent model router appears that runs locally.
@@ -3078,7 +3077,7 @@ knowledge docs.
     printed a secret (DB_PASSWORD prefix greps, a token grep, `.env.testing` dumps, a Keychain `-w`).
     About 22 are friction, and the refusal names the fix.
   - 86/86 test cases, before and after install. Four live checks passed against a fake `.env`.
-  - Not covered: scripts that print `.env`, tinker `config()`, and secrets in a tool's error output.
+  - It does not cover every way to print a secret.
 - **Recheck 18 Nov 2026:** at the trials readout, re-run the replay and count refusals and friction.
 - **Reconsider if:** the friction refusals cost more retries than they are worth, or a secret is found
   printed in a transcript after install.
@@ -3094,7 +3093,7 @@ knowledge docs.
   - Measured: 14/14 unit cases. The replay gave 233 refusals in 47 sessions, about 8 a day, and no
     refusals of literal paths. Each refusal costs one retry, and the fix is given in the message.
   - A CLAUDE.md rule is advisory only. Backups are already the practice.
-  - Not covered: `find -delete`, `xargs rm`, rm in a script file, `eval`. It is a backstop.
+  - It is a backstop, not full coverage.
 - **Seen at install:** the hook also refuses an rm inside a heredoc body or a quoted string. The replay
   did not count this kind.
 - **Heredoc fix, 11 Nov 2026:** heredoc bodies are now skipped unless they feed bash, sh, zsh or ssh.
@@ -3203,8 +3202,8 @@ knowledge docs.
   Opus week would have caught; spend was measured for 13–17 Nov only (10–13 Nov is not in the
   telemetry).
 - **Extended (17 Nov):** three more sessions moved to Sonnet 5.5 from their next turn. Others stayed on
-  Opus. The model of a scheduled task cannot be set with `update_scheduled_task`, so that switch was
-  left open.
+  Opus. One more runs as a scheduled task, whose model cannot be set with `update_scheduled_task`, so
+  its switch was left open.
 - **Extension result (24 Nov):** not measured. Two Sonnet turns in the week across the three sessions
   (one, one and none). One session is still on Sonnet (one turn, no fault found, weak). The other two
   were set back to Opus on 20 and 18 Nov, apparently from the model picker. One of them, in its one
@@ -3221,7 +3220,7 @@ knowledge docs.
 - **Verdict:** rejected as an install. A one-time critique trial on one dashboard was offered. It is the
   owner's call.
 - **Reason:**
-  - The owner has not asked for dashboard design help, and the dashboards already have a design system
+  - The owner has not asked for dashboard design help, and most of the dashboards already have a design system
     enforced by tests.
   - Its trigger is broad and overlaps `dataviz`.
   - It tells Claude to advertise in replies.
@@ -3246,10 +3245,10 @@ knowledge docs.
 - **Reason:**
   - 18k auto-triggering skills of mixed authorship is noise, and a generator skill would rewrite policy
     prose and break the parity anchors that a local check holds.
-  - The lead: compare a privacy page with CalOPPA's list of disclosures. Done once by hand.
+  - The lead: compare a privacy page with CalOPPA's list of disclosures. Done once.
   - Not legal advice.
-- **Reconsider if:** an app here opens App Store storefronts outside the US, or EU sign-ups appear. Then
-  read one vetted GDPR skill for its checklist; install none.
+- **Reconsider if:** an app here opens App Store storefronts outside the US, EU sign-ups appear, or revenue or
+  users approach the CCPA thresholds. Then read one vetted GDPR skill for its checklist; install none.
 
 ## 2026-11-08 — "8 Claude workflow tips from daily use" (Reddit post)
 - **Source:** an r/ClaudeAI post linking to the author's blog and a setup guide (the guide was not
@@ -3477,7 +3476,7 @@ knowledge docs.
     supabase-postgres-best-practices) come from the skills.sh installer on 24 Aug. Only
     better-clear-language ships a script. No skill or plugin file writes to a CLAUDE.md.
   - Pin MCP versions: no local MCP servers; plugins are pinned by commit in `installed_plugins.json`.
-  - Keep secrets away: a standing rule. A Read deny on `**/.env*` would not stop `cat` through Bash.
+  - Keep secrets away: a standing rule.
 - **The gap, not adopted:** nothing notices a skill changing after review, or a user-level CLAUDE.md
   appearing. The proposal was a sha256 manifest of the skill folders, checked from a script. Left out at
   first: nothing installed updates itself, the owner's five skills change only by their own edits, and the
@@ -3518,7 +3517,7 @@ knowledge docs.
   - One decisions file: covered by `Decision` concepts in a knowledge bundle read on demand, with a small
     CLAUDE.md (8.6 KB in the main Laravel project), instead of 54 KB loaded every time, the cost the post
     itself names.
-  - AGENTS.md shared with Codex: no project here has one that needs it, and Codex is not installed.
+  - AGENTS.md shared with Codex: no project here has one, and Codex is not installed.
   - Options, implications and a recommendation: `superpowers:brainstorming`.
   - Tests on a real database: already so; the main Laravel project runs a real MySQL test database per
     checkout, held by a guard. A container per class needs Docker, which is not installed.

@@ -6,6 +6,16 @@ monthly deletion pass reads this file to find rules whose reason no longer appli
 
 This public copy starts at its first sync; earlier history lives in the private source repo.
 
+## 2026-12-23 — REVIEWED.md: corrections after a fact-check against the private entries
+- **What:** about 30 sentences in the entries added today are corrected. A fact-check of all 189 cleaned
+  entries against their private originals found no changed figure, date, version, source or link, but
+  found sentences whose meaning the cleaning had changed: a reason that overstated coverage in the two
+  security-article entries, dropped qualifiers and restrictions, a count that no longer matched its
+  list, and references left without their subject. Passages that listed what the guard hooks here do
+  not cover are shortened to a general statement.
+- **Why:** a cleaned entry must say what the original says, only with less detail. A public list of a
+  guard's gaps helps nobody who reads the review and tells a reader how to get past the guard.
+
 ## 2026-12-23 — Sync: REVIEWED.md entries from 6 Nov to 23 Dec
 - **What:** 189 review entries added to `REVIEWED.md`, newest first, above the 5 Nov entries. Each is a
   cleaned rewrite of the private entry: project, session and private tool names, paths, proposal files
